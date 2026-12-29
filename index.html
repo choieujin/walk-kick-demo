@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>걷기와 앞차기 데모</title>
-<meta name="claude:search" content="픽셀 아트 횡스크롤 데모. 곱슬머리에 아이보리 패딩을 입은 캐릭터를 방향키나 화면 버튼으로 거리 위에서 걷게 하고, 앞차기로 길 위의 고깔을 쓰러뜨린다. 아래에는 걷기 8장과 앞차기 7장의 프레임과 시간이 띠로 나온다. 스프라이트 시트 미리보기, 2D 게임 캐릭터 애니메이션 테스트.">
+<meta name="claude:search" content="픽셀 아트 횡스크롤 데모. 곱슬머리에 아이보리 패딩을 입은 캐릭터를 WASD나 방향키, 화면 버튼으로 거리 위에서 앞뒤 좌우로 걷게 하고, 앞차기로 길 위의 고깔을 쓰러뜨린다. 아래에는 걷기 8장과 앞차기 7장의 프레임과 시간이 띠로 나온다. 스프라이트 시트 미리보기, 2D 게임 캐릭터 애니메이션 테스트.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -49,19 +49,21 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
 <section class="band">
   <div class="wrap">
     <h1>걷기와 앞차기 데모</h1>
-    <p class="lead">방향키로 걷고 스페이스로 앞차기를 합니다. 길 위의 고깔을 차서 쓰러뜨려 보세요.</p>
+    <p class="lead">WASD나 방향키로 걷고 스페이스로 앞차기를 합니다. 길 위의 고깔을 차서 쓰러뜨려 보세요.</p>
     <div class="screen">
       <canvas id="game" width="384" height="216" tabindex="0" aria-label="캐릭터가 거리를 걷고 앞차기를 하는 게임 화면"></canvas>
       <div class="pad">
         <div class="dirs">
           <button id="btn-left" aria-label="왼쪽으로 걷기">←</button>
+          <button id="btn-up" aria-label="안쪽으로 걷기">↑</button>
+          <button id="btn-down" aria-label="바깥쪽으로 걷기">↓</button>
           <button id="btn-right" aria-label="오른쪽으로 걷기">→</button>
         </div>
         <div class="state" id="state" aria-live="polite">서 있기</div>
         <button id="btn-kick">차기</button>
       </div>
     </div>
-    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> 또는 <kbd>A</kbd> <kbd>D</kbd> 걷기, <kbd>스페이스</kbd> 또는 <kbd>J</kbd> 앞차기</p>
+    <p class="keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 또는 방향키로 걷기, <kbd>스페이스</kbd> 또는 <kbd>J</kbd> 앞차기. 위아래는 길의 안쪽과 바깥쪽이고, 고깔과 같은 줄에 서야 찰 수 있습니다.</p>
   </div>
 </section>
 <section class="band times">
@@ -83,6 +85,7 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
       frames: [[3,3,100],[58,3,100],[3,73,133],[58,73,184],[3,73,83],[58,3,100],[3,3,100]]}
   };
   const W = 384, H = 216, GROUND = 170, SPEED = 52.5, REACH = [4, 30], TIP = 21;
+  const TOP = 176, BOTTOM = 210, VSPEED = 34, LANE = 7;  // feet rows she can walk between, depth speed, how near in depth a kick lands
   for (const c of Object.values(CLIPS)) {
     c.img = new Image(); c.img.src = c.src;
     c.total = c.frames.reduce((s, f) => s + f[2], 0);
@@ -92,8 +95,8 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
   const cv = document.getElementById('game'), g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   const stateEl = document.getElementById('state');
-  const held = {left: false, right: false};
-  let s = {x: 120, facing: 1};
+  const held = {left: false, right: false, up: false, down: false};
+  let s = {x: 120, y: 184, facing: 1};
   let mode = 'idle', t = 0, hitDone = false, cam = 0, view = 0, spark = 0, last = 0, shown = '';
   const cones = [];
   const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -106,7 +109,7 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
 
   function setCones() {
     cones.length = 0;
-    for (let i = 0; i < 12; i++) cones.push({x0: 300 + i * 240, x: 300 + i * 240, ang: 0, va: 0, vx: 0, down: 0});
+    for (let i = 0; i < 12; i++) cones.push({x0: 300 + i * 240, x: 300 + i * 240, y: TOP + 2 + Math.floor(hash(i + 500) * (BOTTOM - TOP - 4)), ang: 0, va: 0, vx: 0, down: 0});
   }
 
   function drawScene(p) {
@@ -148,7 +151,7 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
   function drawCone(c, p) {
     const sx = Math.round(c.x) - view;
     if (sx < -30 || sx > W + 30) return;
-    g.save(); g.translate(sx, GROUND); g.rotate(c.ang);
+    g.save(); g.translate(sx, c.y); g.rotate(c.ang);
     g.globalAlpha = c.down > 2.2 ? Math.max(0, 1 - (c.down - 2.2) / 0.4) : 1;
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-10, -2, 20, 2);
     g.fillStyle = p.cone;
@@ -162,9 +165,9 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
     const c = mode === 'walk' ? CLIPS.walk : CLIPS.kick;
     const i = mode === 'idle' ? 0 : at(c, mode === 'walk' ? t % c.total : t);
     const [fx, fy] = c.frames[i];
-    const sx = Math.round(s.x) - view;
-    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx - 12, GROUND - 1, 24, 2);
-    g.save(); g.translate(sx, GROUND);
+    const sx = Math.round(s.x) - view, sy = Math.round(s.y);
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx - 12, sy - 1, 24, 2);
+    g.save(); g.translate(sx, sy);
     if (s.facing < 0) g.scale(-1, 1);
     g.drawImage(c.img, fx, fy, c.w, c.h, -c.ax, -c.ay, c.w, c.h);
     g.restore();
@@ -174,7 +177,7 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
 
   function drawSpark() {
     if (spark <= 0) return;
-    const x = Math.round(s.x) + s.facing * (TIP + 3) - view, y = GROUND - 28, r = 4 + Math.round((0.15 - spark) * 40);
+    const x = Math.round(s.x) + s.facing * (TIP + 3) - view, y = Math.round(s.y) - 28, r = 4 + Math.round((0.15 - spark) * 40);
     g.fillStyle = '#ffffff';
     g.fillRect(x - r, y - 1, r * 2, 2); g.fillRect(x - 1, y - r, 2, r * 2);
     g.fillRect(x - 2, y - 2, 4, 4);
@@ -183,22 +186,24 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
   function kick() { if (mode !== 'kick') { mode = 'kick'; t = 0; hitDone = false; } }
 
   function step(dt) {
-    const dir = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    const dir = (held.right ? 1 : 0) - (held.left ? 1 : 0), vdir = (held.down ? 1 : 0) - (held.up ? 1 : 0);
     if (mode === 'kick') {
       t += dt * 1000;
       if (!hitDone && at(CLIPS.kick, t) >= CLIPS.kick.hit) {
         hitDone = true; spark = 0.15;
         for (const c of cones) {
           const d = s.facing * (c.x - s.x);
-          if (!c.down && d >= REACH[0] && d <= REACH[1]) { c.down = 0.0001; c.va = s.facing * 9; c.vx = s.facing * 110; }
+          if (!c.down && d >= REACH[0] && d <= REACH[1] && Math.abs(c.y - s.y) <= LANE) { c.down = 0.0001; c.va = s.facing * 9; c.vx = s.facing * 110; }
         }
       }
       if (t >= CLIPS.kick.total) { mode = 'idle'; t = 0; }
     }
     if (mode !== 'kick') {
-      if (dir) {
+      if (dir || vdir) {
         if (mode !== 'walk') { mode = 'walk'; t = 0; }
-        s.facing = dir; s.x += dir * SPEED * dt; t += dt * 1000;
+        if (dir) { s.facing = dir; s.x += dir * SPEED * dt; }
+        s.y = Math.min(BOTTOM, Math.max(TOP, s.y + vdir * VSPEED * dt));
+        t += dt * 1000;
       } else mode = 'idle';
     }
     for (const c of cones) {
@@ -225,19 +230,23 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
     view = Math.round(cam);
     const p = isDark() ? PAL.night : PAL.day;
     drawScene(p);
-    for (const c of cones) drawCone(c, p);
-    drawHero(); drawSpark();
+    // nearer things (lower feet) are drawn last
+    const items = cones.map(c => [c.y, () => drawCone(c, p)]);
+    items.push([s.y + 0.5, () => { drawHero(); drawSpark(); }]);
+    items.sort((a, b) => a[0] - b[0]).forEach(it => it[1]());
     requestAnimationFrame(frame);
   }
 
-  const KEYS = {ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right'};
+  // physical keys (e.code), so WASD also works while the keyboard is in Korean input mode
+  const KEYS = {KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down'};
   addEventListener('keydown', e => {
-    if (KEYS[e.key]) { held[KEYS[e.key]] = true; e.preventDefault(); }
-    else if (e.key === ' ' || e.key === 'j' || e.key === 'J') { kick(); e.preventDefault(); }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (KEYS[e.code]) { held[KEYS[e.code]] = true; e.preventDefault(); }
+    else if (e.code === 'Space' || e.code === 'KeyJ') { kick(); e.preventDefault(); }
   });
-  addEventListener('keyup', e => { if (KEYS[e.key]) held[KEYS[e.key]] = false; });
-  addEventListener('blur', () => { held.left = held.right = false; });
-  for (const [id, side] of [['btn-left', 'left'], ['btn-right', 'right']]) {
+  addEventListener('keyup', e => { if (KEYS[e.code]) held[KEYS[e.code]] = false; });
+  addEventListener('blur', () => { held.left = held.right = held.up = held.down = false; });
+  for (const [id, side] of [['btn-left', 'left'], ['btn-right', 'right'], ['btn-up', 'up'], ['btn-down', 'down']]) {
     const b = document.getElementById(id);
     const on = v => e => { held[side] = v; b.classList.toggle('on', v); if (v) b.setPointerCapture?.(e.pointerId); e.preventDefault(); };
     b.addEventListener('pointerdown', on(true));
@@ -264,7 +273,7 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
   });
 
   function start(data) {
-    if (data && typeof data.x === 'number') s = {x: data.x, facing: data.facing === -1 ? -1 : 1};
+    if (data && typeof data.x === 'number') s = {x: data.x, y: typeof data.y === 'number' ? Math.min(BOTTOM, Math.max(TOP, data.y)) : 184, facing: data.facing === -1 ? -1 : 1};
     cam = s.x - 150; setCones();
     requestAnimationFrame(frame);
   }
