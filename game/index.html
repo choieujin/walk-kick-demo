@@ -64,7 +64,7 @@ a{color:inherit}
 <section class="band">
   <div class="wrap">
     <h1>네온 스윙</h1>
-    <p class="lead">비 내리는 도시의 지붕 위를 쉬지 않고 달립니다. 누르면 점프하고, 공중에서 한 번 더 누르면 폰에서 네온 와이어를 쏴 드론에 매달립니다. 떨어지지 않고 얼마나 멀리 갈 수 있을까요?</p>
+    <p class="lead">비 내리는 도시의 지붕 위를 쉬지 않고 달립니다. 누르면 점프하고, 공중에서 한 번 더 누르면 폰에서 네온 와이어를 쏴 드론에 매달립니다. 매달린 채 다시 누르면 와이어를 놓으며 뛰어오릅니다. 떨어지지 않고 얼마나 멀리 갈 수 있을까요?</p>
     <div class="screen">
       <div class="stage" id="stage">
         <canvas id="game" width="384" height="216" tabindex="0" aria-label="게임 화면: 캐릭터가 지붕 위를 달리며 와이어로 건너갑니다"></canvas>
@@ -76,7 +76,7 @@ a{color:inherit}
         <div class="banner" id="banner" aria-hidden="true"></div>
         <div class="ov" id="ov-title">
           <h2>네온 스윙</h2>
-          <p>누르면 점프, 공중에서 한 번 더 누르면 앞쪽 드론에 와이어. 누르고 있으면 매달려 흔들리고, 떼면 그 힘으로 날아갑니다. 지붕 사이로 떨어지면 끝입니다.</p>
+          <p>누르면 점프, 공중에서 한 번 더 누르면 앞쪽 드론에 와이어. 매달려 흔들리다가 다시 누르면 와이어를 놓으며 뛰어오릅니다. 지붕 사이로 떨어지면 끝입니다.</p>
           <button id="btn-start">시작</button>
           <p><kbd>스페이스</kbd>나 화면 터치로도 시작합니다.</p>
         </div>
@@ -98,7 +98,7 @@ a{color:inherit}
         <button id="btn-act">점프 · 와이어</button>
       </div>
     </div>
-    <p class="keys"><kbd>스페이스</kbd>, <kbd>W</kbd>, <kbd>↑</kbd> 또는 화면을 누르면 점프, 공중에서 다시 누르면 와이어, 떼면 날아가기. <kbd>P</kbd> 일시정지. 키보드가 한글 입력 상태여도 됩니다.</p>
+    <p class="keys"><kbd>스페이스</kbd>, <kbd>W</kbd>, <kbd>↑</kbd> 또는 화면을 누르면 점프, 공중에서 다시 누르면 와이어, 매달린 채 누르면 와이어를 놓고 점프. <kbd>P</kbd> 일시정지. 키보드가 한글 입력 상태여도 됩니다.</p>
   </div>
 </section>
 <section class="band info">
@@ -117,7 +117,7 @@ a{color:inherit}
         <li>달린 거리 1m마다 1점을 얻습니다. 250m마다 구간이 바뀌며 더 빨라지고 틈이 넓어집니다.</li>
         <li>파란 칩은 5점, 분홍 칩은 25점입니다.</li>
         <li>땅에 내리지 않고 다른 드론에 와이어를 이어 걸면 두 번째부터 30점, 60점, 90점씩, 최대 150점까지 보너스가 붙습니다.</li>
-        <li>빠르게 날아오르며 와이어를 놓으면 공중제비를 돌며 15점을 더 받습니다.</li>
+        <li>빠르게 흔들릴 때 점프로 와이어를 놓으면 공중제비를 돌며 15점을 더 받습니다.</li>
         <li>지붕 위 환풍기는 뛰어넘으면 10점, 부딪히면 잠깐 느려집니다.</li>
       </ol>
       <p class="where"><a href="https://choieujin.github.io/walk-kick-demo/">걷기·점프·앞차기 데모 보기</a></p>
@@ -126,20 +126,20 @@ a{color:inherit}
 </section>
 <script>
 {
-  // Hero frames: rectangles, durations (ms) and anchors from the exported sprite sheet JSON files.
+  // Hero frames: rectangles, durations (ms) and anchors from the exported sprite sheet JSON files; the run is six drawings: contact, down, push, then the other leg.
   const CLIPS = {
     walk: {src: 'protagonist_walk.png', w: 41, h: 64, ax: 25, ay: 61,
       frames: [[3,3,83],[48,3,84],[93,3,83],[3,71,83],[48,71,84],[93,71,83],[3,139,83],[48,139,84]]},
     jump: {src: 'protagonist_jump.png', w: 55, h: 78, ax: 27, ay: 77,
       frames: [[3,3,67],[62,3,183],[121,3,200],[3,85,183],[62,85,100]],
-      feet: [76, 76, 58, 75, 76], hand: [45, 28]},   // each drawing's foot row (the top one is drawn high), and the phone in the top one
-    run: {src: "protagonist_run.png", w: 46, h: 67, ax: 28, ay: 66, frames: [[3, 3, 75], [52, 3, 75], [101, 3, 75], [150, 3, 75]]}
+      feet: [76, 76, 58, 75, 76], hand: [44, 27]},   // each drawing's foot row (the top one is drawn high), and the phone in the falling one she hangs by
+    run: {src: 'protagonist_run.png', w: 43, h: 64, ax: 25, ay: 63, frames: [[3,3,70],[49,3,70],[95,3,70],[141,3,70],[187,3,70],[233,3,70]]}
   };
   // the drone the wire hooks onto, from robots.png (painted facing left), anchor at the middle of its bottom row
   const DRONE = {src: 'robots.png', w: 37, h: 22, ax: 18, frames: [[2, 32], [41, 32]]};
   const W = 384, H = 216;
   const GRAV = 820, JUMP = 290, HALF = 6, HANDX = 14, HAND = 30;     // her half width; the phone she shoots the wire from
-  const RANGE = 175, PUMP = 120, VMAX = 340, ROPE_MIN = 60, ROPE_MAX = 100, REEL = 260, FLING_MAX = 340;   // wire reach, swing push, top speed, wire lengths, reel-in speed
+  const JUMP_OFF = 250, RANGE = 175, PUMP = 80, VMAX = 360, ROPE_MIN = 40, ROPE_MAX = 105, REEL = 240, FLING_MAX = 380;   // wire reach, swing push, top speed, wire lengths, reel-in speed
   const RUN0 = 112, RUN_STEP = 11, RUN_MAX = 200, TIER_M = 250, PX_M = 8;
 
   const img = src => { const i = new Image(); i.src = src; return i; };
@@ -156,7 +156,7 @@ a{color:inherit}
   const cv = document.getElementById('game'), g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   const $ = id => document.getElementById(id);
-  let state = 'title', pl, roofs, drones, chips, vents, fx, pops, genX, genTop, pts, chipN, tier, camX, camY, shake, runT, best, swallow = false, held = false, last = 0;
+  let state = 'title', pl, roofs, drones, chips, vents, fx, pops, genX, genTop, pts, chipN, tier, camX, camY, shake, runT, best, swallow = false, last = 0;
 
   function reset() {
     pl = {x: 40, y: 160, vx: RUN0, vy: 0, ground: true, rope: null, ropeL: 0, wire: 0, miss: 0, flipT: 0, stumble: 0, land: 0, coyote: 0, buffer: 0, chain: 0};
@@ -238,29 +238,32 @@ a{color:inherit}
   function jump() { pl.ground = false; pl.vy = -JUMP; pl.coyote = 0; pl.land = 0; burst(pl.x, pl.y, 5, ['#b9aee0'], 40, 10); }
   function press() {
     if (state !== 'play') return;
-    held = true;
     if (pl.ground || pl.coyote > 0) { jump(); return; }
-    if (pl.rope) return;
+    if (pl.rope) { jumpOff(); return; }
     const d = bestDrone();
     if (!d) { pl.miss = 0.16; pl.buffer = 0.14; return; }
     pl.rope = d; pl.wire = 0.07; pl.flipT = 0;
-    pl.ropeL = Math.max(ROPE_MIN, Math.hypot(d.x - pl.x - HANDX, d.y - pl.y + HAND));   // a close catch drops on a slack wire first; a far one reels her in
+    const dx = pl.x + HANDX - d.x, dy = pl.y - HAND - d.y, dist = Math.hypot(dx, dy) || 1;
+    pl.ropeL = Math.max(ROPE_MIN, dist);   // the wire is caught taut; a far catch then reels her in
+    // keep all her speed: turn it along the swing instead of losing the part that pulls on the wire
+    const tx = -dy / dist, ty = dx / dist, along = pl.vx * tx + pl.vy * ty, sp = Math.hypot(pl.vx, pl.vy), sg = along >= 0 ? 1 : -1;
+    pl.vx = tx * sg * sp; pl.vy = ty * sg * sp;
     burst(d.x, d.y, 6, ['#4ff0ff', '#ffffff'], 60, 0);
     if (d !== pl.lastDrone) { pl.chain++; if (pl.chain >= 2) award(30 * Math.min(pl.chain - 1, 5), d.x, d.y - 28, '#ff3da8'); }
     pl.lastDrone = d;
   }
-  function release() {
-    held = false;
-    if (!pl.rope) return;
-    pl.rope = null;
-    if (pl.vx > 0 && pl.vy < 40) { pl.vx += 45; pl.vy -= 60; }   // letting go on the way up flings her forward
+  // a press while hanging lets go of the wire with a jump: she keeps all her swing and adds a hop up
+  function jumpOff() {
+    pl.rope = null; pl.wire = 0;
+    pl.vy = Math.min(pl.vy, 0) - JUMP_OFF; pl.vx = Math.max(pl.vx, 0) + 30;
     const sp = Math.hypot(pl.vx, pl.vy); if (sp > FLING_MAX) { pl.vx *= FLING_MAX / sp; pl.vy *= FLING_MAX / sp; }
-    if (Math.hypot(pl.vx, pl.vy) > 165 && pl.vy < 20) { pl.flipT = 0.5; award(15, pl.x, pl.y - 70, '#4ff0ff'); }
+    if (sp > 230) { pl.flipT = 0.45; award(15, pl.x, pl.y - 70, '#4ff0ff'); }
+    burst(pl.x + HANDX, pl.y - HAND, 6, ['#4ff0ff', '#ffffff'], 50, 10);
   }
 
   function land(r) {
     const hard = pl.vy > 430;
-    pl.y = r.top; pl.vy = 0; pl.ground = true; pl.rope = null; pl.chain = 0; pl.lastDrone = null; pl.flipT = 0; pl.land = 0.1;
+    pl.y = r.top; pl.vy = 0; pl.ground = true; pl.vx = Math.min(pl.vx, runSpeed() * 1.6); pl.rope = null; pl.chain = 0; pl.lastDrone = null; pl.flipT = 0; pl.land = 0.1;
     burst(pl.x, pl.y, hard ? 10 : 4, ['#b9aee0', '#ffffff'], hard ? 70 : 40, 10);
     if (hard) shake = Math.max(shake, 0.15);
     if (pl.buffer > 0) { pl.buffer = 0; jump(); }
@@ -273,7 +276,8 @@ a{color:inherit}
   function physics(h) {
     const px = pl.x, py = pl.y;
     if (pl.ground) {
-      pl.vx += (runSpeed() * (pl.stumble > 0 ? 0.45 : 1) - pl.vx) * Math.min(1, h * 8);
+      const want = runSpeed() * (pl.stumble > 0 ? 0.45 : 1);
+      pl.vx += (want - pl.vx) * Math.min(1, h * (pl.vx > want && pl.stumble <= 0 ? 3.5 : 8));   // a fast landing keeps a burst of speed and eases back
       pl.x += pl.vx * h;
       const r = roofAt(pl.x);
       if (r && r.top === pl.y) runT += h * 1000 * pl.vx / RUN0;
@@ -289,7 +293,11 @@ a{color:inherit}
         if (dy > 0 && Math.hypot(pl.vx, pl.vy) < VMAX) { pl.vx += tx * PUMP * h; pl.vy += ty * PUMP * h; }
       }
       pl.x += pl.vx * h; pl.y += pl.vy * h;
-      if (a && pl.ropeL > ROPE_MAX) pl.ropeL = Math.max(ROPE_MAX, pl.ropeL - REEL * h);
+      if (a && pl.ropeL > ROPE_MAX) {   // reeling in spins her faster, like a skater pulling in her arms
+        const nl = Math.max(ROPE_MAX, pl.ropeL - REEL * h), k = Math.min(pl.ropeL / nl, 1.02);
+        if (Math.hypot(pl.vx, pl.vy) * k < VMAX) { pl.vx *= k; pl.vy *= k; }
+        pl.ropeL = nl;
+      }
       if (a) {
         const dx = pl.x + HANDX - a.x, dy = pl.y - HAND - a.y, d = Math.hypot(dx, dy);
         if (d > pl.ropeL) {
@@ -330,7 +338,7 @@ a{color:inherit}
       if (v.hit > 0) v.hit = Math.max(0.0001, v.hit - dt);
     }
     // camera: she runs a third of the way in, looking ahead; it rises when she swings high
-    camX += (pl.x - 112 + Math.max(0, pl.vx - RUN0) * 0.25 - camX) * Math.min(1, dt * 8);
+    camX += (pl.x - 112 + clamp((pl.vx - RUN0) * 0.25, 0, 60) - camX) * Math.min(1, dt * 8);
     const nd = drones.find(d => d.x > pl.x - 20 && d.x < pl.x + 260);   // keep the next drone in sight
     const ty = pl.y > 200 && !pl.ground ? Math.min(40, pl.y - 190) : clamp(Math.min(pl.y - 70, nd ? nd.y - 30 : 0), -150, 0);
     camY += (ty - camY) * Math.min(1, dt * 5);
@@ -468,7 +476,8 @@ a{color:inherit}
       for (; i < R.frames.length - 1 && t >= R.frames[i][2]; i++) t -= R.frames[i][2];
       return [R, i];
     }
-    if (pl.rope) return [J, 2];
+    if (pl.rope) return [J, 3];
+    if (pl.flipT > 0) return [J, 2];
     return [J, pl.vy < -90 ? 1 : pl.vy > 110 ? 3 : 2];
   }
   function drawHero() {
@@ -480,8 +489,8 @@ a{color:inherit}
     let ox = -c.ax, oy = -ay;
     if (pl.rope) {   // lean along the wire, hanging from the phone
       const dx = pl.x + HANDX - pl.rope.x, dy = pl.y - HAND - pl.rope.y, d = Math.hypot(dx, dy) || 1;
-      rot = clamp(Math.atan2(-dx / d, dy / d), -1.1, 1.1) * 0.8; px = x + HANDX; py = y - HAND; ox = -c.hand[0]; oy = -c.hand[1];
-    } else if (pl.flipT > 0) { rot = (1 - pl.flipT / 0.5) * Math.PI * 2; py = y - 30; ox = -c.ax; oy = 30 - ay; }
+      rot = clamp(Math.atan2(-dx / d, dy / d), -1.4, 1.4); px = x + HANDX; py = y - HAND; ox = -c.hand[0]; oy = -c.hand[1];
+    } else if (pl.flipT > 0) { rot = (1 - pl.flipT / 0.45) * Math.PI * 2; py = y - 30; ox = -c.ax; oy = 30 - ay; }
     else { ox = -c.ax; oy = -ay; }
     g.save(); g.translate(px, py); if (rot) g.rotate(rot);
     if (c.img && ok(c.img)) g.drawImage(c.img, f[0], f[1], c.w, c.h, ox, oy, c.w, c.h);
@@ -564,12 +573,12 @@ a{color:inherit}
   let overAt = 0;
   function start() {
     if (state === 'play' || (state === 'over' && performance.now() - overAt < 700)) return;
-    reset(); state = 'play'; held = false; show(null); cv.focus({preventScroll: true}); banner('구간 1');
+    reset(); state = 'play'; show(null); cv.focus({preventScroll: true}); banner('구간 1');
   }
-  function pause() { if (state === 'play') { state = 'pause'; release(); show('ov-pause'); } }
+  function pause() { if (state === 'play') { state = 'pause'; show('ov-pause'); } }
   function resume() { if (state === 'pause') { state = 'play'; last = 0; show(null); cv.focus({preventScroll: true}); } }
   function gameOver() {
-    state = 'over'; overAt = performance.now(); held = false;
+    state = 'over'; overAt = performance.now();
     const entry = {score: score(), meters: meters(), chips: chipN, at: Date.now()};
     const rank = Rec.add(entry);
     $('over-score').textContent = entry.score.toLocaleString('ko-KR') + '점';
@@ -651,7 +660,7 @@ a{color:inherit}
     if (state === 'pause') { resume(); swallow = true; return; }
     press();
   }
-  function up() { if (swallow) { swallow = false; return; } release(); }
+  function up() { swallow = false; }
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (ACT.has(e.code)) { e.preventDefault(); if (!e.repeat) down(); return; }
