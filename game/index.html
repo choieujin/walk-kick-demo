@@ -498,7 +498,8 @@ a{color:inherit}
       }).catch(() => {});
     },
     async connect() {
-      if (!window.claude || !window.claude.use) return;
+      for (let i = 0; i < 15 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 200));
+      if (!window.claude || !window.claude.use) return;   // not on a Claude page: records stay in this browser
       const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
       if (!db || !user) return;
       const id = await user.id();
