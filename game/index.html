@@ -238,6 +238,7 @@ a{color:inherit}
   function jump() { pl.ground = false; pl.vy = -JUMP; pl.coyote = 0; pl.land = 0; burst(pl.x, pl.y, 5, ['#b9aee0'], 40, 10); }
   function press() {
     if (state !== 'play') return;
+    guard();
     if (pl.ground || pl.coyote > 0) { jump(); return; }
     if (pl.rope) { jumpOff(); return; }
     const d = bestDrone();
@@ -573,12 +574,22 @@ a{color:inherit}
   let overAt = 0;
   function start() {
     if (state === 'play' || (state === 'over' && performance.now() - overAt < 700)) return;
-    reset(); state = 'play'; show(null); cv.focus({preventScroll: true}); banner('구간 1');
+    reset(); state = 'play'; show(null); cv.focus({preventScroll: true}); banner('구간 1'); guard();
   }
   function pause() { if (state === 'play') { state = 'pause'; show('ov-pause'); } }
-  function resume() { if (state === 'pause') { state = 'play'; last = 0; show(null); cv.focus({preventScroll: true}); } }
+  function resume() { if (state === 'pause') { state = 'play'; last = 0; show(null); cv.focus({preventScroll: true}); guard(); } }
+  // the browser's back button (or a back swipe) does nothing during a run: an extra history entry for
+  // this same page sits on top while she runs, and a back press only uses it up. Browsers may skip an
+  // entry added without a press, so it is put back on her next press too; at the end of a run it goes.
+  let guarded = false;
+  function guard() {
+    if (guarded || state !== 'play') return;
+    try { history.pushState({neonSwing: 1}, ''); guarded = true; } catch (e) { /* no history to guard here */ }
+  }
+  addEventListener('popstate', () => { if (!guarded) return; guarded = false; guard(); });
   function gameOver() {
     state = 'over'; overAt = performance.now();
+    if (guarded) { guarded = false; try { history.back(); } catch (e) {} }
     const entry = {score: score(), meters: meters(), chips: chipN, at: Date.now()};
     const rank = Rec.add(entry);
     $('over-score').textContent = entry.score.toLocaleString('ko-KR') + '점';
