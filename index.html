@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>걷기와 앞차기 데모</title>
+<meta name="claude:search" content="픽셀 아트 횡스크롤 데모. 곱슬머리에 아이보리 패딩을 입은 캐릭터를 방향키나 화면 버튼으로 거리 위에서 걷게 하고, 앞차기로 길 위의 고깔을 쓰러뜨린다. 아래에는 걷기 8장과 앞차기 7장의 프레임과 시간이 띠로 나온다. 스프라이트 시트 미리보기, 2D 게임 캐릭터 애니메이션 테스트.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#7cc6ee,#0e2a3d);--ink:light-dark(#0f2230,#eef6fb);--soft:light-dark(#1d4a66,#a9c8da);--frame:light-dark(#0f2230,#06131c);--key:light-dark(#ffffff,#16384f);--keyink:light-dark(#0f2230,#eef6fb);--red:#e0333a;--band2:light-dark(#e9f6fd,#0a1f2d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,48px)}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:6px}
+p{margin:8px 0 0;max-width:68ch}
+.lead{color:var(--soft)}
+.screen{margin-top:18px;background:var(--frame);border-radius:18px;padding:10px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;image-rendering:pixelated;image-rendering:crisp-edges;background:#7cc6ee;outline:none}
+canvas:focus-visible{box-shadow:0 0 0 3px var(--red)}
+.pad{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:14px}
+.dirs{display:flex;gap:10px}
+button{font:inherit;font-size:20px;font-weight:700;min-width:64px;min-height:56px;padding:0 18px;border:0;border-radius:14px;background:var(--key);color:var(--keyink);box-shadow:0 5px 0 rgba(0,0,0,.25);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+button:active,button.on{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+#btn-kick{background:var(--red);color:#fff;min-width:120px}
+.state{font-size:15px;color:#a9c8da}
+.keys{font-size:15px;color:var(--soft);margin-top:10px}
+kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--keyink);border-radius:6px;padding:3px 7px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.times{background:var(--band2)}
+.clip{margin-top:22px}
+.clip h3{font-size:17px;margin:0 0 8px}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.strip{display:flex;gap:4px;min-width:560px}
+.cell{border-radius:8px;background:var(--bg);padding:8px 4px 6px;text-align:center;font-size:13px;color:var(--soft);flex-shrink:0}
+.cell.hit{background:var(--red);color:#fff}
+.thumb{margin:0 auto 4px;image-rendering:pixelated;background-repeat:no-repeat}
+.note{font-size:14px;color:var(--soft);margin-top:18px}
+@media (prefers-reduced-motion:reduce){button:active,button.on{transform:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="wrap">
+    <h1>걷기와 앞차기 데모</h1>
+    <p class="lead">방향키로 걷고 스페이스로 앞차기를 합니다. 길 위의 고깔을 차서 쓰러뜨려 보세요.</p>
+    <div class="screen">
+      <canvas id="game" width="384" height="216" tabindex="0" aria-label="캐릭터가 거리를 걷고 앞차기를 하는 게임 화면"></canvas>
+      <div class="pad">
+        <div class="dirs">
+          <button id="btn-left" aria-label="왼쪽으로 걷기">←</button>
+          <button id="btn-right" aria-label="오른쪽으로 걷기">→</button>
+        </div>
+        <div class="state" id="state" aria-live="polite">서 있기</div>
+        <button id="btn-kick">차기</button>
+      </div>
+    </div>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> 또는 <kbd>A</kbd> <kbd>D</kbd> 걷기, <kbd>스페이스</kbd> 또는 <kbd>J</kbd> 앞차기</p>
+  </div>
+</section>
+<section class="band times">
+  <div class="wrap">
+    <h2>프레임과 시간</h2>
+    <p>칸 너비가 그 프레임이 화면에 머무는 시간입니다. 빨간 칸에서 발이 닿습니다.</p>
+    <div class="clip"><h3 id="walk-title">걷기</h3><div class="scroll"><div class="strip" id="strip-walk"></div></div></div>
+    <div class="clip"><h3 id="kick-title">앞차기</h3><div class="scroll"><div class="strip" id="strip-kick"></div></div></div>
+    <p class="note">걷기는 61픽셀, 서 있는 모습과 앞차기는 64픽셀이라 걷다가 멈추거나 찰 때 머리가 3픽셀 올라갑니다.</p>
+  </div>
+</section>
+<script>
+{
+  // Frame rectangles, durations and anchors copied from the exported sprite sheet JSON files.
+  const CLIPS = {
+    walk: {src: 'protagonist_walk.png', w: 41, h: 64, ax: 25, ay: 61, loop: true, hit: -1,
+      frames: [[3,3,83],[48,3,84],[93,3,83],[3,71,83],[48,71,84],[93,71,83],[3,139,83],[48,139,84]]},
+    kick: {src: 'protagonist_front_kick.png', w: 51, h: 66, ax: 29, ay: 65, loop: false, hit: 3,
+      frames: [[3,3,100],[58,3,100],[3,73,133],[58,73,184],[3,73,83],[58,3,100],[3,3,100]]}
+  };
+  const W = 384, H = 216, GROUND = 170, SPEED = 52.5, REACH = [4, 30], TIP = 21;
+  for (const c of Object.values(CLIPS)) {
+    c.img = new Image(); c.img.src = c.src;
+    c.total = c.frames.reduce((s, f) => s + f[2], 0);
+  }
+  const at = (c, t) => { let s = 0; for (let i = 0; i < c.frames.length; i++) { s += c.frames[i][2]; if (t < s) return i; } return c.frames.length - 1; };
+
+  const cv = document.getElementById('game'), g = cv.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  const stateEl = document.getElementById('state');
+  const held = {left: false, right: false};
+  let s = {x: 120, facing: 1};
+  let mode = 'idle', t = 0, hitDone = false, cam = 0, spark = 0, last = 0, shown = '';
+  const cones = [];
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => { const d = document.documentElement.dataset.theme; return d ? d === 'dark' : dark.matches; };
+  const PAL = {
+    day: {sky1: '#7cc6ee', sky2: '#d6f0fb', far: '#a9d6ea', mid: '#e9a07e', mid2: '#c97f63', win: '#fbe7c6', walk: '#c9c2b5', curb: '#8b8478', road: '#5d6670', dash: '#e8e4da', pole: '#3b4650', lamp: '#fff6d8', cone: '#ff6a2b', band: '#ffffff'},
+    night: {sky1: '#0e2a3d', sky2: '#24506b', far: '#1b3d53', mid: '#5b3b3a', mid2: '#47302f', win: '#ffeaa8', walk: '#6f6a62', curb: '#4b4741', road: '#2b3138', dash: '#9b978e', pole: '#1a2128', lamp: '#fff1b8', cone: '#e65a22', band: '#e8e8e8'}
+  };
+  const hash = i => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+  function setCones() {
+    cones.length = 0;
+    for (let i = 0; i < 12; i++) cones.push({x0: 300 + i * 240, x: 300 + i * 240, ang: 0, va: 0, vx: 0, down: 0});
+  }
+
+  function drawScene(p) {
+    const sky = g.createLinearGradient(0, 0, 0, GROUND);
+    sky.addColorStop(0, p.sky1); sky.addColorStop(1, p.sky2);
+    g.fillStyle = sky; g.fillRect(0, 0, W, GROUND);
+    // far skyline, slow
+    const fx = cam * 0.25, ft = 38;
+    g.fillStyle = p.far;
+    for (let i = Math.floor(fx / ft) - 1; i <= Math.floor((fx + W) / ft) + 1; i++) {
+      const h = 30 + Math.floor(hash(i) * 60);
+      g.fillRect(Math.round(i * ft - fx), GROUND - 18 - h, ft - 4, h + 18);
+    }
+    // near buildings with windows
+    const mx = cam * 0.55, mt = 86;
+    for (let i = Math.floor(mx / mt) - 1; i <= Math.floor((mx + W) / mt) + 1; i++) {
+      const r = hash(i + 7000), h = 56 + Math.floor(r * 64), bx = Math.round(i * mt - mx), bw = mt - 10;
+      g.fillStyle = r > 0.5 ? p.mid : p.mid2; g.fillRect(bx, GROUND - h, bw, h);
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(bx + bw - 6, GROUND - h, 6, h);
+      g.fillStyle = p.win;
+      for (let wy = GROUND - h + 10; wy < GROUND - 24; wy += 18)
+        for (let wx = bx + 8; wx < bx + bw - 14; wx += 16)
+          if (hash(i * 131 + wx * 7 + wy) > 0.3) g.fillRect(wx, wy, 8, 10);
+    }
+    // street
+    g.fillStyle = p.walk; g.fillRect(0, GROUND, W, 16);
+    g.fillStyle = p.curb; g.fillRect(0, GROUND + 16, W, 3);
+    g.fillStyle = p.road; g.fillRect(0, GROUND + 19, W, H - GROUND - 19);
+    g.fillStyle = p.dash;
+    for (let i = Math.floor(cam / 48) - 1; i <= Math.floor((cam + W) / 48) + 1; i++) g.fillRect(Math.round(i * 48 - cam), GROUND + 30, 24, 3);
+    // lamps
+    for (let i = Math.floor(cam / 200) - 1; i <= Math.floor((cam + W) / 200) + 1; i++) {
+      const lx = Math.round(i * 200 + 90 - cam);
+      g.fillStyle = p.pole; g.fillRect(lx, GROUND - 84, 3, 86); g.fillRect(lx, GROUND - 84, 14, 3);
+      g.fillStyle = p.lamp; g.fillRect(lx + 10, GROUND - 81, 6, 3);
+    }
+  }
+
+  function drawCone(c, p) {
+    const sx = Math.round(c.x - cam);
+    if (sx < -30 || sx > W + 30) return;
+    g.save(); g.translate(sx, GROUND); g.rotate(c.ang);
+    g.globalAlpha = c.down > 2.2 ? Math.max(0, 1 - (c.down - 2.2) / 0.4) : 1;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-10, -2, 20, 2);
+    g.fillStyle = p.cone;
+    g.beginPath(); g.moveTo(-8, -2); g.lineTo(8, -2); g.lineTo(2, -24); g.lineTo(-2, -24); g.closePath(); g.fill();
+    g.fillStyle = p.band; g.fillRect(-5, -14, 10, 3);
+    g.fillStyle = '#2b2b2b'; g.fillRect(-10, -3, 20, 3);
+    g.restore();
+  }
+
+  function drawHero() {
+    const c = mode === 'walk' ? CLIPS.walk : CLIPS.kick;
+    const i = mode === 'idle' ? 0 : at(c, mode === 'walk' ? t % c.total : t);
+    const [fx, fy] = c.frames[i];
+    const sx = Math.round(s.x - cam);
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx - 12, GROUND - 1, 24, 2);
+    g.save(); g.translate(sx, GROUND);
+    if (s.facing < 0) g.scale(-1, 1);
+    g.drawImage(c.img, fx, fy, c.w, c.h, -c.ax, -c.ay, c.w, c.h);
+    g.restore();
+    const label = mode === 'idle' ? '서 있기' : (mode === 'walk' ? '걷기' : '앞차기') + ' ' + (i + 1) + '/' + c.frames.length;
+    if (label !== shown) { stateEl.textContent = label; shown = label; }
+  }
+
+  function drawSpark() {
+    if (spark <= 0) return;
+    const x = Math.round(s.x + s.facing * (TIP + 3) - cam), y = GROUND - 28, r = 4 + Math.round((0.15 - spark) * 40);
+    g.fillStyle = '#ffffff';
+    g.fillRect(x - r, y - 1, r * 2, 2); g.fillRect(x - 1, y - r, 2, r * 2);
+    g.fillRect(x - 2, y - 2, 4, 4);
+  }
+
+  function kick() { if (mode !== 'kick') { mode = 'kick'; t = 0; hitDone = false; } }
+
+  function step(dt) {
+    const dir = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    if (mode === 'kick') {
+      t += dt * 1000;
+      if (!hitDone && at(CLIPS.kick, t) >= CLIPS.kick.hit) {
+        hitDone = true; spark = 0.15;
+        for (const c of cones) {
+          const d = s.facing * (c.x - s.x);
+          if (!c.down && d >= REACH[0] && d <= REACH[1]) { c.down = 0.0001; c.va = s.facing * 9; c.vx = s.facing * 110; }
+        }
+      }
+      if (t >= CLIPS.kick.total) { mode = 'idle'; t = 0; }
+    }
+    if (mode !== 'kick') {
+      if (dir) {
+        if (mode !== 'walk') { mode = 'walk'; t = 0; }
+        s.facing = dir; s.x += dir * SPEED * dt; t += dt * 1000;
+      } else mode = 'idle';
+    }
+    for (const c of cones) {
+      if (!c.down) continue;
+      c.down += dt; c.x += c.vx * dt; c.vx *= Math.pow(0.02, dt);
+      c.ang += c.va * dt;
+      if (Math.abs(c.ang) >= Math.PI / 2) { c.ang = Math.sign(c.ang) * Math.PI / 2; c.va = 0; }
+      if (c.down > 2.6) { c.down = 0; c.ang = 0; c.x = c.x0; }
+    }
+    // keep a row of cones ahead of her in both directions
+    for (const c of cones) {
+      if (c.down) continue;
+      if (c.x0 < s.x - 1500) c.x0 += 2880; else if (c.x0 > s.x + 1500) c.x0 -= 2880;
+      c.x = c.x0;
+    }
+    if (spark > 0) spark -= dt;
+    const target = s.x - (s.facing > 0 ? 150 : 234);
+    cam += (target - cam) * Math.min(1, dt * 5);
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    step(dt);
+    const p = isDark() ? PAL.night : PAL.day;
+    drawScene(p);
+    for (const c of cones) drawCone(c, p);
+    drawHero(); drawSpark();
+    requestAnimationFrame(frame);
+  }
+
+  const KEYS = {ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right'};
+  addEventListener('keydown', e => {
+    if (KEYS[e.key]) { held[KEYS[e.key]] = true; e.preventDefault(); }
+    else if (e.key === ' ' || e.key === 'j' || e.key === 'J') { kick(); e.preventDefault(); }
+  });
+  addEventListener('keyup', e => { if (KEYS[e.key]) held[KEYS[e.key]] = false; });
+  addEventListener('blur', () => { held.left = held.right = false; });
+  for (const [id, side] of [['btn-left', 'left'], ['btn-right', 'right']]) {
+    const b = document.getElementById(id);
+    const on = v => e => { held[side] = v; b.classList.toggle('on', v); if (v) b.setPointerCapture?.(e.pointerId); e.preventDefault(); };
+    b.addEventListener('pointerdown', on(true));
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, on(false));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  document.getElementById('btn-kick').addEventListener('pointerdown', e => { kick(); e.preventDefault(); });
+  document.getElementById('btn-kick').addEventListener('keydown', e => { if (e.key === 'Enter') kick(); });
+
+  // timing strips under the game
+  function strip(id, c, scale) {
+    const el = document.getElementById(id);
+    el.innerHTML = c.frames.map(([fx, fy, d], i) =>
+      '<div class="cell' + (i === c.hit ? ' hit' : '') + '" style="flex:' + d + ' 1 0">' +
+      '<div class="thumb" style="width:' + c.w * scale + 'px;height:' + c.h * scale + 'px;background-image:url(' + c.src + ');' +
+      'background-size:' + c.img.naturalWidth * scale + 'px auto;background-position:-' + fx * scale + 'px -' + fy * scale + 'px"></div>' +
+      d + 'ms</div>').join('');
+  }
+  const ready = c => new Promise(r => c.img.complete && c.img.naturalWidth ? r() : c.img.addEventListener('load', r, {once: true}));
+  Promise.all(Object.values(CLIPS).map(ready)).then(() => {
+    strip('strip-walk', CLIPS.walk, 1); strip('strip-kick', CLIPS.kick, 1);
+    document.getElementById('walk-title').textContent = '걷기 · 8장 · ' + (CLIPS.walk.total / 1000).toFixed(2) + '초 반복';
+    document.getElementById('kick-title').textContent = '앞차기 · 7장 · ' + (CLIPS.kick.total / 1000).toFixed(2) + '초, 발이 닿는 때 ' + (CLIPS.kick.frames.slice(0, 3).reduce((a, f) => a + f[2], 0) / 1000).toFixed(2) + '초';
+  });
+
+  function start(data) {
+    if (data && typeof data.x === 'number') s = {x: data.x, facing: data.facing === -1 ? -1 : 1};
+    cam = s.x - 150; setCones();
+    requestAnimationFrame(frame);
+  }
+  window.claude?.hot?.snapshot?.(() => s);
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
