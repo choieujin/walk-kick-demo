@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>걷기, 점프, 앞차기 데모</title>
-<meta name="claude:search" content="픽셀 아트 횡스크롤 데모. 곱슬머리에 아이보리 패딩을 입은 캐릭터를 A·D나 방향키, 화면 버튼으로 거리 위에서 좌우로 걷게 하고, W로 점프하고, 앞차기로 길 위의 고깔을 쓰러뜨린다. 아래에는 걷기 8장, 점프 5장, 앞차기 7장의 프레임과 시간이 띠로 나온다. 스프라이트 시트 미리보기, 2D 게임 캐릭터 애니메이션 테스트.">
+<meta name="claude:search" content="픽셀 아트 횡스크롤 데모. 비 내리는 사이버펑크 네온 거리 배경. 곱슬머리에 아이보리 패딩을 입은 캐릭터를 A·D나 방향키, 화면 버튼으로 거리 위에서 좌우로 걷게 하고, W로 점프하고, 앞차기로 길 위의 고깔을 쓰러뜨린다. 아래에는 걷기 8장, 점프 5장, 앞차기 7장의 프레임과 시간이 띠로 나온다. 스프라이트 시트 미리보기, 2D 게임 캐릭터 애니메이션 테스트.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#7cc6ee,#0e2a3d);--ink:light-dark(#0f2230,#eef6fb);--soft:light-dark(#1d4a66,#a9c8da);--frame:light-dark(#0f2230,#06131c);--key:light-dark(#ffffff,#16384f);--keyink:light-dark(#0f2230,#eef6fb);--red:#e0333a;--band2:light-dark(#e9f6fd,#0a1f2d)}
+:root{color-scheme:light dark;--bg:light-dark(#ddd5f5,#0f0b1f);--ink:light-dark(#1b1233,#efeaff);--soft:light-dark(#4a3a78,#b9aee0);--frame:light-dark(#1b1233,#05030c);--key:light-dark(#ffffff,#241a45);--keyink:light-dark(#1b1233,#efeaff);--red:#e0333a;--band2:light-dark(#f3f0fc,#170f2e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -22,7 +22,7 @@ h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:6px}
 p{margin:8px 0 0;max-width:68ch}
 .lead{color:var(--soft)}
 .screen{margin-top:18px;background:var(--frame);border-radius:18px;padding:10px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
-canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;image-rendering:pixelated;image-rendering:crisp-edges;background:#7cc6ee;outline:none}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;image-rendering:pixelated;image-rendering:crisp-edges;background:#120d22;outline:none}
 canvas:focus-visible{box-shadow:0 0 0 3px var(--red)}
 .pad{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:14px}
 .dirs{display:flex;gap:10px}
@@ -31,7 +31,7 @@ button:active,button.on{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,
 button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 #btn-kick{background:var(--red);color:#fff;min-width:120px}
 #btn-jump{min-width:96px}
-.state{font-size:15px;color:#a9c8da}
+.state{font-size:15px;color:#b9aee0}
 .keys{font-size:15px;color:var(--soft);margin-top:10px}
 kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--keyink);border-radius:6px;padding:3px 7px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .times{background:var(--band2)}
@@ -50,7 +50,7 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
 <section class="band">
   <div class="wrap">
     <h1>걷기, 점프, 앞차기 데모</h1>
-    <p class="lead">A·D로 걷고 W로 점프하고 스페이스로 앞차기를 합니다. 길 위의 고깔을 차서 쓰러뜨려 보세요.</p>
+    <p class="lead">비 내리는 네온 거리에서 A·D로 걷고 W로 점프하고 스페이스로 앞차기를 합니다. 길 위의 고깔을 차서 쓰러뜨려 보세요.</p>
     <div class="screen">
       <canvas id="game" width="384" height="216" tabindex="0" aria-label="캐릭터가 거리를 걷고 점프하고 앞차기를 하는 게임 화면"></canvas>
       <div class="pad">
@@ -107,12 +107,12 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
   let s = {x: 120, facing: 1};
   let mode = 'idle', phase = '', z = 0, vz = 0, t = 0, hitDone = false, cam = 0, view = 0, spark = 0, last = 0, shown = '';
   const cones = [];
-  const dark = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => { const d = document.documentElement.dataset.theme; return d ? d === 'dark' : dark.matches; };
-  const PAL = {
-    day: {sky1: '#7cc6ee', sky2: '#d6f0fb', far: '#a9d6ea', mid: '#e9a07e', mid2: '#c97f63', win: '#fbe7c6', walk: '#c9c2b5', curb: '#8b8478', road: '#5d6670', dash: '#e8e4da', pole: '#3b4650', lamp: '#fff6d8', cone: '#ff6a2b', band: '#ffffff'},
-    night: {sky1: '#0e2a3d', sky2: '#24506b', far: '#1b3d53', mid: '#5b3b3a', mid2: '#47302f', win: '#ffeaa8', walk: '#6f6a62', curb: '#4b4741', road: '#2b3138', dash: '#9b978e', pole: '#1a2128', lamp: '#fff1b8', cone: '#e65a22', band: '#e8e8e8'}
-  };
+  // painted layers: a still night sky, and a row of neon shops that repeats every cyber_mid.png width
+  const BG = {sky: new Image(), mid: new Image()};
+  BG.sky.src = 'cyber_sky.png'; BG.mid.src = 'cyber_mid.png';
+  const ok = im => im.complete && im.naturalWidth > 0;
+  const P = {far: '#1c1638', farTop: '#2e2358', lights: ['#ff4fd8', '#4ff0ff', '#ffb347'], walk: '#2a2342', tile: '#362c58', edge: '#4ff0ff',
+    curb: '#140f24', neon: '#ff3da8', road: '#100c1c', dash: '#4ff0ff', pole: '#0b0914', lamp: '#4ff0ff', cone: '#ff6a2b', band: '#ffffff', rain: '#a9d8ff'};
   const hash = i => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
   function setCones() {
@@ -120,51 +120,83 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
     for (let i = 0; i < 12; i++) cones.push({x0: 300 + i * 240, x: 300 + i * 240, ang: 0, va: 0, vx: 0, down: 0});
   }
 
-  function drawScene(p) {
-    const sky = g.createLinearGradient(0, 0, 0, GROUND);
-    sky.addColorStop(0, p.sky1); sky.addColorStop(1, p.sky2);
-    g.fillStyle = sky; g.fillRect(0, 0, W, GROUND);
-    // far skyline, slow
-    const fx = Math.round(view * 0.25), ft = 38;
-    g.fillStyle = p.far;
-    for (let i = Math.floor(fx / ft) - 1; i <= Math.floor((fx + W) / ft) + 1; i++) {
-      const h = 30 + Math.floor(hash(i) * 60);
-      g.fillRect(Math.round(i * ft - fx), GROUND - 18 - h, ft - 4, h + 18);
-    }
-    // near buildings with windows
-    const mx = Math.round(view * 0.55), mt = 86;
-    for (let i = Math.floor(mx / mt) - 1; i <= Math.floor((mx + W) / mt) + 1; i++) {
-      const r = hash(i + 7000), h = 56 + Math.floor(r * 64), bx = Math.round(i * mt - mx), bw = mt - 10;
-      g.fillStyle = r > 0.5 ? p.mid : p.mid2; g.fillRect(bx, GROUND - h, bw, h);
-      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(bx + bw - 6, GROUND - h, 6, h);
-      g.fillStyle = p.win;
-      for (let row = 0, wy = GROUND - h + 10; wy < GROUND - 24; row++, wy += 18)
-        for (let col = 0, wx = bx + 8; wx < bx + bw - 14; col++, wx += 16)
-          if (hash(i * 131 + col * 17 + row * 1009) > 0.3) g.fillRect(wx, wy, 8, 10);
-    }
-    // street
-    g.fillStyle = p.walk; g.fillRect(0, GROUND, W, 16);
-    g.fillStyle = p.curb; g.fillRect(0, GROUND + 16, W, 3);
-    g.fillStyle = p.road; g.fillRect(0, GROUND + 19, W, H - GROUND - 19);
-    g.fillStyle = p.dash;
-    for (let i = Math.floor(view / 48) - 1; i <= Math.floor((view + W) / 48) + 1; i++) g.fillRect(i * 48 - view, GROUND + 30, 24, 3);
-    // lamps
-    for (let i = Math.floor(view / 200) - 1; i <= Math.floor((view + W) / 200) + 1; i++) {
-      const lx = i * 200 + 90 - view;
-      g.fillStyle = p.pole; g.fillRect(lx, GROUND - 84, 3, 86); g.fillRect(lx, GROUND - 84, 14, 3);
-      g.fillStyle = p.lamp; g.fillRect(lx + 10, GROUND - 81, 6, 3);
+  function drawMid(y, flip) {
+    if (!ok(BG.mid)) return;
+    const mw = BG.mid.naturalWidth, mh = BG.mid.naturalHeight, mx = Math.round(view * 0.55);
+    for (let i = Math.floor(mx / mw); i * mw - mx < W; i++) {
+      if (!flip) g.drawImage(BG.mid, i * mw - mx, y - mh);
+      else { g.save(); g.translate(i * mw - mx, y); g.scale(1, -0.5); g.drawImage(BG.mid, 0, -mh); g.restore(); }
     }
   }
 
-  function drawCone(c, p) {
+  function drawScene(now) {
+    if (ok(BG.sky)) g.drawImage(BG.sky, 0, 0); else { g.fillStyle = '#1a1033'; g.fillRect(0, 0, W, GROUND); }
+    // nearer skyline, code-drawn: dark towers with a few lit windows and blinking roof lights
+    const fx = Math.round(view * 0.25), ft = 34;
+    for (let i = Math.floor(fx / ft) - 1; i <= Math.floor((fx + W) / ft) + 1; i++) {
+      const h = 40 + Math.floor(hash(i) * 70), bx = Math.round(i * ft - fx), bw = ft - 3 - Math.floor(hash(i + 50) * 8);
+      g.fillStyle = P.far; g.fillRect(bx, GROUND - h, bw, h);
+      g.fillStyle = P.farTop; g.fillRect(bx, GROUND - h, bw, 1);
+      for (let row = 0; row * 5 + 4 < h - 4; row++)
+        for (let col = 0; col * 4 + 4 < bw; col++) {
+          const r = hash(i * 7919 + col * 131 + row * 1009);
+          if (r > 0.88) { g.fillStyle = P.lights[Math.floor(r * 997) % 3]; g.fillRect(bx + 2 + col * 4, GROUND - h + 4 + row * 5, 2, 1); }
+        }
+      if (hash(i + 300) > 0.6 && Math.floor(now / 700 + hash(i + 301) * 3) % 3 === 0) { g.fillStyle = '#ff3b3b'; g.fillRect(bx + (bw >> 1), GROUND - h - 2, 1, 2); }
+    }
+    drawMid(GROUND, false);
+    // sidewalk: dark tiles with a cyan edge
+    g.fillStyle = P.walk; g.fillRect(0, GROUND, W, 16);
+    g.fillStyle = P.tile;
+    for (let i = Math.floor(view / 24) - 1; i <= Math.floor((view + W) / 24) + 1; i++) g.fillRect(i * 24 - view, GROUND + 1, 1, 15);
+    g.globalAlpha = 0.55; g.fillStyle = P.edge; g.fillRect(0, GROUND, W, 1); g.globalAlpha = 1;
+    // curb with a pink neon strip
+    g.fillStyle = P.curb; g.fillRect(0, GROUND + 16, W, 3);
+    g.fillStyle = P.neon; g.fillRect(0, GROUND + 17, W, 1);
+    // wet road: the shops are mirrored in it, dimmed and squashed
+    const ry = GROUND + 19;
+    g.fillStyle = P.road; g.fillRect(0, ry, W, H - ry);
+    g.save(); g.beginPath(); g.rect(0, ry, W, H - ry); g.clip(); g.globalAlpha = 0.28; drawMid(ry, true); g.restore();
+    g.globalAlpha = 0.7; g.fillStyle = P.dash;
+    for (let i = Math.floor(view / 48) - 1; i <= Math.floor((view + W) / 48) + 1; i++) g.fillRect(i * 48 - view, GROUND + 30, 24, 2);
+    g.globalAlpha = 1;
+    // neon street poles
+    for (let i = Math.floor(view / 200) - 1; i <= Math.floor((view + W) / 200) + 1; i++) {
+      const lx = i * 200 + 90 - view;
+      g.fillStyle = P.pole; g.fillRect(lx, GROUND - 84, 2, 86); g.fillRect(lx, GROUND - 84, 13, 2);
+      g.globalAlpha = 0.25; g.fillStyle = P.lamp; g.fillRect(lx + 6, GROUND - 82, 10, 5); g.globalAlpha = 1;
+      g.fillRect(lx + 8, GROUND - 82, 6, 2);
+    }
+  }
+
+  // rain falls in the street (world space) and splashes on the road
+  function drawRain(now) {
+    const tt = now / 1000, RW = W + 40;
+    g.globalAlpha = 0.35; g.fillStyle = P.rain;
+    for (let i = 0; i < 90; i++) {
+      const sp = 230 + hash(i + 900) * 120;
+      const x = Math.round((((hash(i) * RW - tt * sp * 0.25 - view) % RW) + RW) % RW - 20), y = Math.round((hash(i + 400) * H + tt * sp) % H);
+      g.fillRect(x, y, 1, 2); g.fillRect(x - 1, y + 2, 1, 2);
+    }
+    g.globalAlpha = 0.5;
+    for (let i = 0; i < 14; i++) {
+      const ph = (tt * 1.7 + hash(i + 1200)) % 1;
+      if (ph > 0.18) continue;
+      const k = Math.floor(tt * 1.7 + hash(i + 1200));
+      g.fillRect(Math.round(hash(i * 31 + k) * W), GROUND + 21 + Math.floor(hash(i * 17 + k) * (H - GROUND - 23)), ph < 0.09 ? 1 : 3, 1);
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawCone(c) {
     const sx = Math.round(c.x) - view;
     if (sx < -30 || sx > W + 30) return;
     g.save(); g.translate(sx, FEET); g.rotate(c.ang);
     g.globalAlpha = c.down > 2.2 ? Math.max(0, 1 - (c.down - 2.2) / 0.4) : 1;
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-10, -2, 20, 2);
-    g.fillStyle = p.cone;
+    g.fillStyle = P.cone;
     g.beginPath(); g.moveTo(-8, -2); g.lineTo(8, -2); g.lineTo(2, -24); g.lineTo(-2, -24); g.closePath(); g.fill();
-    g.fillStyle = p.band; g.fillRect(-5, -14, 10, 3);
+    g.fillStyle = P.band; g.fillRect(-5, -14, 10, 3);
     g.fillStyle = '#2b2b2b'; g.fillRect(-10, -3, 20, 3);
     g.restore();
   }
@@ -248,10 +280,9 @@ kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     step(dt);
     view = Math.round(cam);
-    const p = isDark() ? PAL.night : PAL.day;
-    drawScene(p);
-    for (const c of cones) drawCone(c, p);
-    drawHero(); drawSpark();
+    drawScene(now);
+    for (const c of cones) drawCone(c);
+    drawHero(); drawSpark(); drawRain(now);
     requestAnimationFrame(frame);
   }
 
