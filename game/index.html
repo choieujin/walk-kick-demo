@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빗속의 발차기</title>
+<meta name="claude:search" content="빗속의 발차기. 비 내리는 사이버펑크 네온 거리에서 픽셀 아트 캐릭터 혼자 양쪽에서 몰려오는 로봇과 싸우는 횡스크롤 게임. 발차기로 순찰 로봇, 드론, 중장갑 메크를 쓰러뜨리고 스파크 지뢰는 점프로 넘는다. 하트 3개, 콤보 배수, 점수와 내 기록 상위 5개 저장.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ddd5f5,#0f0b1f);--ink:light-dark(#1b1233,#efeaff);--soft:light-dark(#4a3a78,#b9aee0);--frame:light-dark(#1b1233,#05030c);--key:light-dark(#ffffff,#241a45);--keyink:light-dark(#1b1233,#efeaff);--red:#e0333a;--band2:light-dark(#f3f0fc,#170f2e);--neon:#4ff0ff;--pink:#ff3da8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,.ov h2,.hud{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,48px)}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:6px}
+p{margin:8px 0 0;max-width:68ch}
+.lead{color:var(--soft)}
+.screen{margin-top:18px;background:var(--frame);border-radius:18px;padding:10px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.stage{position:relative;border-radius:10px;overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges;background:#120d22;outline:none}
+.hud{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:flex-start;padding:clamp(6px,1.4vw,14px) clamp(8px,1.8vw,18px);pointer-events:none;color:#fff;font-size:clamp(16px,2.6vw,26px);text-shadow:0 2px 0 #05030c,0 0 8px #05030c}
+.hearts{color:var(--pink);letter-spacing:.08em}
+.hearts .lost{color:#3b2f5c}
+.score{text-align:right}
+.score small{display:block;font-size:.62em;color:#b9aee0;margin-top:4px}
+.combo{position:absolute;left:50%;top:clamp(6px,1.4vw,14px);transform:translateX(-50%);color:var(--neon);font-size:clamp(16px,2.6vw,26px)}
+.ov{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:16px;text-align:center;color:#efeaff;background:rgba(8,5,20,.66)}
+.ov[hidden]{display:none}
+.ov h2{font-size:clamp(30px,6vw,60px);color:var(--neon);text-shadow:3px 3px 0 #7a1d5a}
+.ov p{margin:0;max-width:44ch;color:#d6ccf5;font-size:clamp(13px,1.7vw,16px)}
+.ov .big{font-family:"Do Hyeon",sans-serif;font-size:clamp(30px,5vw,52px);color:#fff}
+.ov .badge{font-family:"Do Hyeon",sans-serif;font-size:clamp(18px,2.6vw,26px);color:var(--pink)}
+.pad{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:14px}
+.dirs{display:flex;gap:10px}
+button{font:inherit;font-size:20px;font-weight:700;min-width:64px;min-height:56px;padding:0 18px;border:0;border-radius:14px;background:var(--key);color:var(--keyink);box-shadow:0 5px 0 rgba(0,0,0,.25);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+button:active,button.on{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+#btn-kick{background:var(--red);color:#fff;min-width:120px}
+#btn-jump{min-width:96px}
+.ov button{background:var(--neon);color:#120d22;min-width:160px;margin-top:6px}
+.state{font-size:15px;color:#b9aee0}
+.keys{font-size:15px;color:var(--soft);margin-top:10px}
+kbd{font:700 14px/1 "Noto Sans KR",sans-serif;background:var(--key);color:var(--keyink);border-radius:6px;padding:3px 7px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.info{background:var(--band2)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,4vw,48px)}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid color-mix(in oklab,var(--soft) 30%,transparent)}
+th{font-size:13px;color:var(--soft);font-weight:700}
+td.num,th.num{text-align:right}
+tr.me td{color:var(--pink);font-weight:700}
+.empty{color:var(--soft)}
+.where{font-size:14px;color:var(--soft)}
+.foes{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.foes li{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;background:var(--bg);border-radius:12px;padding:10px}
+.foes canvas{width:72px;height:72px;aspect-ratio:auto;background:#120d22;border-radius:8px}
+.foes b{display:block}
+.foes span{font-size:14px;color:var(--soft)}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){button:active,button.on{transform:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="wrap">
+    <h1>빗속의 발차기</h1>
+    <p class="lead">비 내리는 네온 거리에서 혼자 버티는 게임입니다. 양쪽에서 몰려오는 로봇을 발차기로 쓰러뜨리고, 찰 수 없는 스파크 지뢰는 뛰어넘으세요.</p>
+    <div class="screen">
+      <div class="stage">
+        <canvas id="game" width="384" height="216" tabindex="0" aria-label="게임 화면: 캐릭터가 네온 거리에서 로봇과 싸웁니다"></canvas>
+        <div class="hud" aria-hidden="true">
+          <span class="hearts" id="hearts"></span>
+          <span class="score"><span id="score">0</span><small id="best">최고 0</small></span>
+        </div>
+        <div class="combo hud" id="combo" aria-hidden="true"></div>
+        <div class="ov" id="ov-title">
+          <h2>빗속의 발차기</h2>
+          <p>하트 세 개로 오래 버티며 점수를 모읍니다. 쉬지 않고 쓰러뜨리면 콤보가 쌓여 점수가 두 배, 세 배, 네 배가 됩니다.</p>
+          <button id="btn-start">시작</button>
+          <p><kbd>스페이스</kbd>로도 시작합니다.</p>
+        </div>
+        <div class="ov" id="ov-pause" hidden>
+          <h2>일시정지</h2>
+          <button id="btn-resume">계속</button>
+        </div>
+        <div class="ov" id="ov-over" hidden>
+          <h2>게임 오버</h2>
+          <div class="big" id="over-score">0</div>
+          <div class="badge" id="over-badge"></div>
+          <p id="over-detail"></p>
+          <button id="btn-again">다시 하기</button>
+        </div>
+      </div>
+      <div class="pad">
+        <div class="dirs">
+          <button id="btn-left" aria-label="왼쪽으로 걷기">←</button>
+          <button id="btn-right" aria-label="오른쪽으로 걷기">→</button>
+        </div>
+        <div class="state" id="state" aria-live="polite">대기</div>
+        <div class="dirs">
+          <button id="btn-jump">점프</button>
+          <button id="btn-kick">차기</button>
+        </div>
+      </div>
+    </div>
+    <p class="keys"><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> 걷기, <kbd>W</kbd> 또는 <kbd>↑</kbd> 점프, <kbd>스페이스</kbd> 또는 <kbd>J</kbd> 발차기, <kbd>P</kbd> 일시정지. 키보드가 한글 입력 상태여도 됩니다.</p>
+  </div>
+</section>
+<section class="band info">
+  <div class="wrap cols">
+    <div>
+      <h2>내 기록</h2>
+      <p class="where" id="rec-where">이 브라우저에 저장됩니다.</p>
+      <table>
+        <thead><tr><th>순위</th><th class="num">점수</th><th class="num">처치</th><th class="num">버틴 시간</th><th class="num">날짜</th></tr></thead>
+        <tbody id="records"><tr><td colspan="5" class="empty">아직 기록이 없습니다. 첫 판을 시작해 보세요.</td></tr></tbody>
+      </table>
+    </div>
+    <div>
+      <h2>적과 점수</h2>
+      <ul class="foes" id="foes"></ul>
+      <p class="where">발차기는 앞쪽 허리 높이를 칩니다. 맞으면 하트 하나를 잃고 잠깐 깜박이는 동안은 다치지 않습니다. 시간이 갈수록 적이 더 자주, 더 빨리 옵니다.</p>
+      <p class="where"><a href="https://choieujin.github.io/walk-kick-demo/">걷기·점프·앞차기 데모 보기</a></p>
+    </div>
+  </div>
+</section>
+<script>
+{
+  // Hero frames: rectangles, durations (ms) and anchors from the exported sprite sheet JSON files.
+  const CLIPS = {
+    walk: {src: 'protagonist_walk.png', w: 41, h: 64, ax: 25, ay: 61, hit: -1,
+      frames: [[3,3,83],[48,3,84],[93,3,83],[3,71,83],[48,71,84],[93,71,83],[3,139,83],[48,139,84]]},
+    kick: {src: 'protagonist_front_kick.png', w: 51, h: 66, ax: 29, ay: 65, hit: 3,
+      frames: [[3,3,100],[58,3,100],[3,73,133],[58,73,184],[3,73,83],[58,3,100],[3,3,100]]},
+    jump: {src: 'protagonist_jump.png', w: 55, h: 78, ax: 27, ay: 77, hit: -1,
+      frames: [[3,3,67],[62,3,183],[121,3,200],[3,85,183],[62,85,100]]}
+  };
+  // Robot frames in robots.png, painted facing left: two frames each, anchor at the middle of the bottom row.
+  const ROBOTS = {"src": "robots.png", "bot": {"w": 29, "h": 28, "ax": 14, "frames": [[2, 2], [33, 2]]}, "drone": {"w": 37, "h": 22, "ax": 18, "frames": [[2, 32], [41, 32]]}, "mech": {"w": 44, "h": 51, "ax": 22, "frames": [[2, 56], [48, 56]]}, "mine": {"w": 23, "h": 23, "ax": 12, "frames": [[2, 109], [27, 109]]}};
+  const W = 384, H = 216, GROUND = 170, FEET = 182, SPEED = 52.5;
+  const GRAV = 950, LIFT = 262, CROUCH = 67, LAND = 100;   // about 36 px high, 0.55 s in the air
+  const BODY = 7, KICK_LOW = FEET - 16, KICK_HIGH = FEET - 38, KICK_REACH = 30;  // her half width; the band and reach the boot sweeps
+  // fly: how high above the street its lowest dot floats; score: points before the combo multiplier
+  const TYPES = {
+    bot:   {name: '순찰 로봇', hp: 1, speed: 30, fly: 0, score: 100, anim: 0.2, how: '한 번 차면 쓰러집니다.'},
+    drone: {name: '감시 드론', hp: 1, speed: 42, fly: 13, score: 150, anim: 0.09, how: '허리 높이로 날아옵니다. 한 번 차면 떨어집니다.'},
+    mech:  {name: '중장갑 메크', hp: 3, speed: 18, fly: 0, score: 400, anim: 0.28, how: '세 번 차야 쓰러집니다. 찰 때마다 뒤로 밀립니다.'},
+    mine:  {name: '스파크 지뢰', hp: 99, speed: 50, fly: 0, score: 50, anim: 0.12, hitH: 15, how: '너무 낮아 찰 수 없습니다. 점프로 넘으면 점수를 받습니다.'}
+  };
+  for (const [k, T] of Object.entries(TYPES)) { const R = ROBOTS[k]; T.half = Math.max(5, Math.round(R.w * 0.36)); T.h = T.hitH || R.h; }
+
+  const img = src => { const i = new Image(); i.src = src; return i; };
+  for (const c of Object.values(CLIPS)) { c.img = img(c.src); c.total = c.frames.reduce((s, f) => s + f[2], 0); }
+  const robotsImg = img(ROBOTS.src);
+  let robotsWhite = null;  // the same sheet painted white, for the flash when a robot is hit
+  robotsImg.addEventListener('load', () => {
+    const c = document.createElement('canvas'); c.width = robotsImg.width; c.height = robotsImg.height;
+    const x = c.getContext('2d'); x.drawImage(robotsImg, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    robotsWhite = c; drawFoes();
+  });
+  const at = (c, t) => { let s = 0; for (let i = 0; i < c.frames.length; i++) { s += c.frames[i][2]; if (t < s) return i; } return c.frames.length - 1; };
+
+  const cv = document.getElementById('game'), g = cv.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  const $ = id => document.getElementById(id);
+  const held = {left: false, right: false};
+  let state = 'title', p, mode, phase, z, vz, t, kickId = 0, enemies, fx, pops, score, kills, time, combo, comboT, spawnT, shake, overT = 0, cam = -W / 2, view = 0, last = 0;
+  // painted layers: a still night sky, and a row of neon shops that repeats every cyber_mid.png width
+  const BG = {sky: new Image(), mid: new Image()};
+  BG.sky.src = 'cyber_sky.png'; BG.mid.src = 'cyber_mid.png';
+  const ok = im => im.complete && im.naturalWidth > 0;
+  const P = {far: '#1c1638', farTop: '#2e2358', lights: ['#ff4fd8', '#4ff0ff', '#ffb347'], walk: '#2a2342', tile: '#362c58', edge: '#4ff0ff',
+    curb: '#140f24', neon: '#ff3da8', road: '#100c1c', dash: '#4ff0ff', pole: '#0b0914', lamp: '#4ff0ff', cone: '#ff6a2b', band: '#ffffff', rain: '#a9d8ff'};
+  const hash = i => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+  function drawMid(y, flip) {
+    if (!ok(BG.mid)) return;
+    const mw = BG.mid.naturalWidth, mh = BG.mid.naturalHeight, mx = Math.round(view * 0.55);
+    for (let i = Math.floor(mx / mw); i * mw - mx < W; i++) {
+      if (!flip) g.drawImage(BG.mid, i * mw - mx, y - mh);
+      else { g.save(); g.translate(i * mw - mx, y); g.scale(1, -0.5); g.drawImage(BG.mid, 0, -mh); g.restore(); }
+    }
+  }
+
+  function drawScene(now) {
+    if (ok(BG.sky)) g.drawImage(BG.sky, 0, 0); else { g.fillStyle = '#1a1033'; g.fillRect(0, 0, W, GROUND); }
+    // nearer skyline, code-drawn: dark towers with a few lit windows and blinking roof lights
+    const fx = Math.round(view * 0.25), ft = 34;
+    for (let i = Math.floor(fx / ft) - 1; i <= Math.floor((fx + W) / ft) + 1; i++) {
+      const h = 40 + Math.floor(hash(i) * 70), bx = Math.round(i * ft - fx), bw = ft - 3 - Math.floor(hash(i + 50) * 8);
+      g.fillStyle = P.far; g.fillRect(bx, GROUND - h, bw, h);
+      g.fillStyle = P.farTop; g.fillRect(bx, GROUND - h, bw, 1);
+      for (let row = 0; row * 5 + 4 < h - 4; row++)
+        for (let col = 0; col * 4 + 4 < bw; col++) {
+          const r = hash(i * 7919 + col * 131 + row * 1009);
+          if (r > 0.88) { g.fillStyle = P.lights[Math.floor(r * 997) % 3]; g.fillRect(bx + 2 + col * 4, GROUND - h + 4 + row * 5, 2, 1); }
+        }
+      if (hash(i + 300) > 0.6 && Math.floor(now / 700 + hash(i + 301) * 3) % 3 === 0) { g.fillStyle = '#ff3b3b'; g.fillRect(bx + (bw >> 1), GROUND - h - 2, 1, 2); }
+    }
+    drawMid(GROUND, false);
+    // sidewalk: dark tiles with a cyan edge
+    g.fillStyle = P.walk; g.fillRect(0, GROUND, W, 16);
+    g.fillStyle = P.tile;
+    for (let i = Math.floor(view / 24) - 1; i <= Math.floor((view + W) / 24) + 1; i++) g.fillRect(i * 24 - view, GROUND + 1, 1, 15);
+    g.globalAlpha = 0.55; g.fillStyle = P.edge; g.fillRect(0, GROUND, W, 1); g.globalAlpha = 1;
+    // curb with a pink neon strip
+    g.fillStyle = P.curb; g.fillRect(0, GROUND + 16, W, 3);
+    g.fillStyle = P.neon; g.fillRect(0, GROUND + 17, W, 1);
+    // wet road: the shops are mirrored in it, dimmed and squashed
+    const ry = GROUND + 19;
+    g.fillStyle = P.road; g.fillRect(0, ry, W, H - ry);
+    g.save(); g.beginPath(); g.rect(0, ry, W, H - ry); g.clip(); g.globalAlpha = 0.28; drawMid(ry, true); g.restore();
+    g.globalAlpha = 0.7; g.fillStyle = P.dash;
+    for (let i = Math.floor(view / 48) - 1; i <= Math.floor((view + W) / 48) + 1; i++) g.fillRect(i * 48 - view, GROUND + 30, 24, 2);
+    g.globalAlpha = 1;
+    // neon street poles
+    for (let i = Math.floor(view / 200) - 1; i <= Math.floor((view + W) / 200) + 1; i++) {
+      const lx = i * 200 + 90 - view;
+      g.fillStyle = P.pole; g.fillRect(lx, GROUND - 84, 2, 86); g.fillRect(lx, GROUND - 84, 13, 2);
+      g.globalAlpha = 0.25; g.fillStyle = P.lamp; g.fillRect(lx + 6, GROUND - 82, 10, 5); g.globalAlpha = 1;
+      g.fillRect(lx + 8, GROUND - 82, 6, 2);
+    }
+  }
+
+  // rain falls in the street (world space) and splashes on the road
+  function drawRain(now) {
+    const tt = now / 1000, RW = W + 40;
+    g.globalAlpha = 0.35; g.fillStyle = P.rain;
+    for (let i = 0; i < 90; i++) {
+      const sp = 230 + hash(i + 900) * 120;
+      const x = Math.round((((hash(i) * RW - tt * sp * 0.25 - view) % RW) + RW) % RW - 20), y = Math.round((hash(i + 400) * H + tt * sp) % H);
+      g.fillRect(x, y, 1, 2); g.fillRect(x - 1, y + 2, 1, 2);
+    }
+    g.globalAlpha = 0.5;
+    for (let i = 0; i < 14; i++) {
+      const ph = (tt * 1.7 + hash(i + 1200)) % 1;
+      if (ph > 0.18) continue;
+      const k = Math.floor(tt * 1.7 + hash(i + 1200));
+      g.fillRect(Math.round(hash(i * 31 + k) * W), GROUND + 21 + Math.floor(hash(i * 17 + k) * (H - GROUND - 23)), ph < 0.09 ? 1 : 3, 1);
+    }
+    g.globalAlpha = 1;
+  }
+
+  function reset() {
+    p = {x: 0, facing: 1, hp: 3, inv: 0, kb: 0};
+    mode = 'idle'; phase = ''; z = 0; vz = 0; t = 0;
+    enemies = []; fx = []; pops = [];
+    score = 0; kills = 0; time = 0; combo = 0; comboT = 0; spawnT = 1.4; shake = 0;
+  }
+  reset();
+
+  // tiny 3x5 pixel digits for the points that float up
+  const FONT = {'0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001', '5': '111100111001111',
+    '6': '111100111101111', '7': '111001001001001', '8': '111101111101111', '9': '111101111001111', '+': '000010111010000', 'x': '000101010101000'};
+  function pixText(str, x, y, color) {
+    for (const [col, dx] of [['#05030c', 1], [color, 0]]) {
+      g.fillStyle = col;
+      let cx = Math.round(x - str.length * 2) + dx;
+      for (const ch of str) { const b = FONT[ch]; if (b) for (let i = 0; i < 15; i++) if (b[i] === '1') g.fillRect(cx + i % 3, Math.round(y) + Math.floor(i / 3) + dx, 1, 1); cx += 4; }
+    }
+  }
+
+  const mult = () => combo >= 20 ? 4 : combo >= 10 ? 3 : combo >= 5 ? 2 : 1;
+  const burst = (x, y, n, colors, speed = 90) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = speed * (0.4 + Math.random());
+      fx.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0.35 + Math.random() * 0.35, c: colors[i % colors.length]});
+    }
+  };
+  const pop = (x, y, text, color) => pops.push({x, y, text, color, life: 0.9});
+
+  function kick() { if (state === 'play' && (mode === 'idle' || mode === 'walk')) { mode = 'kick'; t = 0; kickId++; } }
+  function jump() { if (state === 'play' && (mode === 'idle' || mode === 'walk')) { mode = 'jump'; phase = 'crouch'; t = 0; } }
+
+  function spawn() {
+    const pool = [['bot', 4]];
+    if (time > 12) pool.push(['drone', 3]);
+    if (time > 25) pool.push(['mine', 2]);
+    if (time > 45) pool.push(['mech', 1.6]);
+    let r = Math.random() * pool.reduce((s, w) => s + w[1], 0), type = 'bot';
+    for (const [k, w] of pool) { if ((r -= w) < 0) { type = k; break; } }
+    const side = time < 8 ? 1 : (Math.random() < 0.5 ? -1 : 1);
+    const T = TYPES[type];
+    enemies.push({type, x: view + (side > 0 ? W + 24 : -24), dir: -side, hp: T.hp, anim: Math.random(), flash: 0, stun: 0, kvx: 0,
+      fly: T.fly, hitBy: -1, jumped: false, fast: 1 + Math.min(0.7, time * 0.007)});
+  }
+
+  function kill(e) {
+    const T = TYPES[e.type];
+    e.dead = true; combo++; comboT = 3; kills++;
+    const m = mult(), pts = T.score * m;
+    score += pts;
+    pop(e.x, FEET - e.fly - T.h - 8, '+' + pts + (m > 1 ? 'x' + m : ''), m > 1 ? '#ff3da8' : '#ffffff');
+    burst(e.x, FEET - e.fly - T.h / 2, 18, ['#ff3da8', '#4ff0ff', '#ffb347', '#ffffff'], 110);
+    shake = Math.max(shake, 0.12);
+  }
+
+  function hurt(e) {
+    const s = Math.sign(p.x - e.x) || -e.dir;
+    p.hp--; p.inv = 1.4; p.kb = s * 170; shake = 0.3; combo = 0; comboT = 0;
+    if (mode === 'kick') { mode = 'idle'; t = 0; }
+    e.stun = 0.35; e.kvx = -s * 90;
+    if (e.type === 'mine') { e.dead = true; burst(e.x, FEET - 6, 14, ['#4ff0ff', '#ffffff'], 120); }
+    burst(p.x, FEET - z - 30, 10, ['#ff3da8', '#ffffff']);
+    if (p.hp <= 0) gameOver();
+  }
+
+  // while the kicking drawing is on screen, the boot hits every robot it overlaps, once per kick
+  function kickHits() {
+    for (const e of enemies) {
+      const T = TYPES[e.type];
+      if (e.dead || e.hitBy === kickId || e.type === 'mine') continue;
+      const top = FEET - e.fly - T.h, bottom = FEET - e.fly;
+      if (bottom < KICK_HIGH || top > KICK_LOW) continue;
+      const near = p.facing * (e.x - p.x) - T.half, far = near + 2 * T.half;
+      if (far < 2 || near > KICK_REACH) continue;
+      e.hitBy = kickId; e.hp--; e.flash = 0.1; e.stun = 0.22; e.kvx = p.facing * 170;
+      burst(p.x + p.facing * Math.max(near, 6), FEET - 27, 6, ['#ffffff', '#4ff0ff'], 70);
+      shake = Math.max(shake, 0.06);
+      if (e.hp <= 0) kill(e);
+    }
+  }
+
+  function step(dt) {
+    time += dt;
+    const dir = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    if (mode === 'kick') {
+      t += dt * 1000;
+      if (at(CLIPS.kick, t) === CLIPS.kick.hit) kickHits();
+      if (t >= CLIPS.kick.total) { mode = 'idle'; t = 0; }
+    } else if (mode === 'jump') {
+      t += dt * 1000;
+      if (dir) { p.facing = dir; p.x += dir * SPEED * dt; }
+      if (phase === 'crouch' && t >= CROUCH) { phase = 'air'; vz = LIFT; }
+      else if (phase === 'air') {
+        z += vz * dt; vz -= GRAV * dt;
+        if (z <= 0) { z = 0; vz = 0; phase = 'land'; t = 0; }
+      } else if (phase === 'land' && t >= LAND) { mode = 'idle'; phase = ''; t = 0; }
+    }
+    if (mode === 'idle' || mode === 'walk') {
+      if (dir) {
+        if (mode !== 'walk') { mode = 'walk'; t = 0; }
+        p.facing = dir; p.x += dir * SPEED * dt; t += dt * 1000;
+      } else mode = 'idle';
+    }
+    if (p.kb) { p.x += p.kb * dt; p.kb *= Math.pow(0.004, dt); if (Math.abs(p.kb) < 5) p.kb = 0; }
+    if (p.inv > 0) p.inv -= dt;
+
+    if ((spawnT -= dt) <= 0) {
+      if (enemies.length < 9) spawn();
+      spawnT = Math.max(0.6, 2.1 - time * 0.014) * (0.75 + Math.random() * 0.5);
+    }
+    for (const e of enemies) {
+      const T = TYPES[e.type];
+      e.anim += dt; if (e.flash > 0) e.flash -= dt;
+      if (e.stun > 0) { e.stun -= dt; e.x += e.kvx * dt; e.kvx *= Math.pow(0.01, dt); }
+      else {
+        if (e.type !== 'mine') e.dir = Math.sign(p.x - e.x) || e.dir;   // mines roll straight on
+        e.x += e.dir * T.speed * e.fast * dt;
+      }
+      if (e.type === 'drone') e.fly = T.fly + Math.round(Math.sin(e.anim * 4) * 2);
+      const close = Math.abs(e.x - p.x) < T.half + BODY - 2;
+      if (e.type === 'mine' && !e.jumped && close && z > T.h) {
+        e.jumped = true; const pts = T.score * mult(); score += pts; pop(e.x, FEET - T.h - 10, '+' + pts, '#4ff0ff');
+      }
+      if (!e.dead && e.stun <= 0 && p.inv <= 0 && close) {
+        const top = FEET - e.fly - T.h, bottom = FEET - e.fly;
+        if (bottom > FEET - z - 54 && top < FEET - z - 2) hurt(e);
+      }
+      if (Math.abs(e.x - p.x) > 700) e.dead = true;
+      if (state !== 'play') break;
+    }
+    enemies = enemies.filter(e => !e.dead);
+    if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
+    cam += (p.x - W / 2 + p.facing * 24 - cam) * Math.min(1, dt * 5);
+  }
+
+  function stepFx(dt) {
+    for (const f of fx) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 320 * dt; }
+    fx = fx.filter(f => f.life > 0 && f.y < FEET + 30);
+    for (const q of pops) { q.life -= dt; q.y -= 18 * dt; }
+    pops = pops.filter(q => q.life > 0);
+    if (shake > 0) shake -= dt;
+  }
+
+  function drawEnemy(e) {
+    const R = ROBOTS[e.type], T = TYPES[e.type];
+    const f = R.frames[Math.floor(e.anim / T.anim) % R.frames.length];
+    const sx = Math.round(e.x) - view, sy = FEET - Math.round(e.fly);
+    if (sx < -40 || sx > W + 40) return;
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(sx - T.half, FEET - 1, T.half * 2, 2);
+    g.save(); g.translate(sx, sy);
+    if (e.dir > 0) g.scale(-1, 1);   // painted facing left
+    g.drawImage(e.flash > 0 && robotsWhite ? robotsWhite : robotsImg, f[0], f[1], R.w, R.h, -R.ax, -R.h, R.w, R.h);
+    g.restore();
+  }
+
+  const jumpFrame = () => phase === 'crouch' ? 0 : phase === 'land' ? 4 : vz > LIFT * 0.35 ? 1 : vz < -LIFT * 0.35 ? 3 : 2;
+  function drawHero() {
+    const c = mode === 'walk' ? CLIPS.walk : mode === 'jump' ? CLIPS.jump : CLIPS.kick;
+    const i = mode === 'idle' ? 0 : mode === 'jump' ? jumpFrame() : at(c, mode === 'walk' ? t % c.total : t);
+    const sx = Math.round(p.x) - view, sy = FEET - Math.round(z);
+    const half = Math.round(12 - z * 0.12);
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(sx - half, FEET - 1, half * 2, 2);
+    if (p.inv > 0 && Math.floor(p.inv * 14) % 2) return;   // blinks while she cannot be hurt
+    if (state === 'over' && p.hp <= 0) g.globalAlpha = 0.6;
+    g.save(); g.translate(sx, sy);
+    if (p.facing < 0) g.scale(-1, 1);
+    g.drawImage(c.img, c.frames[i][0], c.frames[i][1], c.w, c.h, -c.ax, -c.ay, c.w, c.h);
+    g.restore(); g.globalAlpha = 1;
+  }
+
+  function render(now) {
+    g.save();
+    if (shake > 0) g.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 4));
+    drawScene(now);
+    for (const e of enemies) drawEnemy(e);
+    drawHero();
+    for (const f of fx) { g.globalAlpha = Math.min(1, f.life * 3); g.fillStyle = f.c; g.fillRect(Math.round(f.x) - view, Math.round(f.y), 2, 2); }
+    g.globalAlpha = 1;
+    for (const q of pops) { g.globalAlpha = Math.min(1, q.life * 2.5); pixText(q.text, Math.round(q.x) - view, q.y, q.color); }
+    g.globalAlpha = 1;
+    drawRain(now);
+    g.restore();
+    hud();
+  }
+
+  let hudKey = '';
+  function hud() {
+    const key = [p.hp, score, Rec.best(), combo, state, mode].join('|');
+    if (key === hudKey) return; hudKey = key;
+    const hearts = $('hearts'); hearts.textContent = '';
+    for (let i = 0; i < 3; i++) { const s = document.createElement('span'); s.textContent = '♥'; if (i >= p.hp) s.className = 'lost'; hearts.append(s); }
+    $('score').textContent = score.toLocaleString('ko-KR');
+    $('best').textContent = '최고 ' + Math.max(Rec.best(), score).toLocaleString('ko-KR');
+    $('combo').textContent = combo >= 2 ? '콤보 ' + combo + (mult() > 1 ? ' ×' + mult() : '') : '';
+    $('state').textContent = state === 'play' ? ({idle: '서 있기', walk: '걷기', jump: '점프', kick: '발차기'}[mode] + ' · 하트 ' + p.hp) : ({title: '대기', pause: '일시정지', over: '게임 오버'}[state]);
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    if (state === 'play') step(dt);
+    if (state !== 'pause') stepFx(dt);
+    if (state === 'over' && overT > 0) overT -= dt;
+    view = Math.round(cam);
+    render(now);
+    requestAnimationFrame(frame);
+  }
+
+  const show = id => { for (const o of ['ov-title', 'ov-pause', 'ov-over']) $(o).hidden = o !== id; };
+  function start() {
+    if (state === 'play' || (state === 'over' && overT > 0)) return;
+    reset(); cam = p.x - W / 2; state = 'play'; show(null); cv.focus({preventScroll: true});
+  }
+  function pause() { if (state === 'play') { state = 'pause'; held.left = held.right = false; show('ov-pause'); } }
+  function resume() { if (state === 'pause') { state = 'play'; last = 0; show(null); cv.focus({preventScroll: true}); } }
+  function gameOver() {
+    state = 'over'; overT = 0.9; held.left = held.right = false;
+    const entry = {score, kills, secs: Math.round(time), at: Date.now()};
+    const rank = Rec.add(entry);
+    $('over-score').textContent = score.toLocaleString('ko-KR') + '점';
+    $('over-badge').textContent = rank === 0 ? '새 최고 기록!' : rank > 0 ? '내 기록 ' + (rank + 1) + '위' : '';
+    $('over-detail').textContent = '로봇 ' + kills + '대를 쓰러뜨리고 ' + Math.round(time) + '초 버텼습니다. 최고 기록은 ' + Rec.best().toLocaleString('ko-KR') + '점입니다.';
+    setTimeout(() => { if (state === 'over') show('ov-over'); }, 600);
+  }
+
+  // ---- records: the top five, in this browser; on the Claude page also in the page's own per-person store
+  const KEY = 'bitsok-balchagi-records-v1';
+  const top5 = list => {
+    const seen = new Set();
+    return list.filter(r => r && Number.isFinite(r.score) && !seen.has(r.at) && seen.add(r.at)).sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 5);
+  };
+  const Rec = {
+    list: [], doc: null, last: null,
+    best() { return this.list.length ? this.list[0].score : 0; },
+    load() { try { this.list = top5(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { this.list = []; } },
+    add(entry) {
+      this.last = entry.at;
+      this.list = top5([...this.list, entry]);
+      this.save();
+      return this.list.findIndex(r => r.at === entry.at);
+    },
+    save() {
+      try { localStorage.setItem(KEY, JSON.stringify(this.list)); } catch (e) { /* storage blocked: keep them for this visit */ }
+      renderRecords();
+      const doc = this.doc;
+      if (doc) doc.get().then(snap => {   // merge with what is stored before replacing it
+        if (snap.metadata && snap.metadata.fromCache) return;
+        const stored = snap.exists ? (snap.data().list || []) : [];
+        this.list = top5([...this.list, ...stored]);
+        renderRecords();
+        return doc.set({list: this.list});
+      }).catch(() => {});
+    },
+    async connect() {
+      if (!window.claude || !window.claude.use) return;
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!db || !user) return;
+      const id = await user.id();
+      if (!id) return;
+      const doc = db.doc('data/users/' + id + '/records');
+      const snap = await doc.get();
+      if (snap.metadata && snap.metadata.fromCache) return;
+      const stored = snap.exists ? (snap.data().list || []) : [];
+      this.doc = doc;
+      const merged = top5([...this.list, ...stored]);
+      const changed = JSON.stringify(merged) !== JSON.stringify(top5(stored));
+      this.list = merged;
+      $('rec-where').textContent = '이 Claude 페이지에 내 기록으로 저장됩니다. 다른 사람은 볼 수 없습니다.';
+      renderRecords();
+      if (changed) doc.set({list: this.list}).catch(() => {});
+    }
+  };
+  const two = n => String(n).padStart(2, '0');
+  function renderRecords() {
+    const body = $('records'); body.textContent = '';
+    if (!Rec.list.length) {
+      const tr = document.createElement('tr'), td = document.createElement('td');
+      td.colSpan = 5; td.className = 'empty'; td.textContent = '아직 기록이 없습니다. 첫 판을 시작해 보세요.'; tr.append(td); body.append(tr); return;
+    }
+    Rec.list.forEach((r, i) => {
+      const d = new Date(r.at), tr = document.createElement('tr');
+      if (r.at === Rec.last) tr.className = 'me';
+      const cells = [(i + 1) + '위', r.score.toLocaleString('ko-KR'), r.kills + '대', r.secs + '초', two(d.getMonth() + 1) + '/' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes())];
+      cells.forEach((v, j) => { const td = document.createElement('td'); td.textContent = v; if (j) td.className = 'num'; tr.append(td); });
+      body.append(tr);
+    });
+  }
+  Rec.load(); renderRecords();
+  Promise.race([Rec.connect(), new Promise(r => setTimeout(r, 10000))]).catch(() => {});
+
+  // ---- the foes list beside the records, drawn from the same sheet
+  function drawFoes() {
+    const ul = $('foes'); ul.textContent = '';
+    for (const [k, T] of Object.entries(TYPES)) {
+      const R = ROBOTS[k], li = document.createElement('li'), c = document.createElement('canvas');
+      const s = Math.max(1, Math.floor(Math.min(64 / R.w, 64 / R.h)));
+      c.width = 72; c.height = 72; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+      x.drawImage(robotsImg, R.frames[0][0], R.frames[0][1], R.w, R.h, Math.round((72 - R.w * s) / 2), Math.round((72 - R.h * s) / 2), R.w * s, R.h * s);
+      c.setAttribute('aria-hidden', 'true');
+      const d = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span');
+      b.textContent = T.name + ' · ' + T.score + '점'; sp.textContent = T.how; d.append(b, sp); li.append(c, d); ul.append(li);
+    }
+  }
+
+  // ---- input: physical keys (e.code), so A, D and W also work in Korean input mode
+  const KEYS = {KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right'};
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.code;
+    if (KEYS[k]) { held[KEYS[k]] = true; e.preventDefault(); return; }
+    if (k === 'Space' || k === 'KeyJ') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (state === 'title' || state === 'over') start(); else if (state === 'pause') resume(); else kick();
+      return;
+    }
+    if (k === 'KeyW' || k === 'ArrowUp') { e.preventDefault(); if (!e.repeat) jump(); return; }
+    if (k === 'KeyP' || k === 'Escape') { if (state === 'play') pause(); else if (state === 'pause') resume(); }
+  });
+  addEventListener('keyup', e => { if (KEYS[e.code]) held[KEYS[e.code]] = false; });
+  addEventListener('blur', () => { held.left = held.right = false; pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  for (const [id, side] of [['btn-left', 'left'], ['btn-right', 'right']]) {
+    const b = $(id);
+    const on = v => e => { held[side] = v; b.classList.toggle('on', v); if (v) b.setPointerCapture?.(e.pointerId); e.preventDefault(); };
+    b.addEventListener('pointerdown', on(true));
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, on(false));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  const tap = (id, fn) => { $(id).addEventListener('pointerdown', e => { fn(); e.preventDefault(); }); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { fn(); e.preventDefault(); } }); };
+  tap('btn-jump', jump); tap('btn-kick', () => state === 'play' ? kick() : state === 'pause' ? resume() : start());
+  for (const id of ['btn-start', 'btn-again']) $(id).addEventListener('click', start);
+  $('btn-resume').addEventListener('click', resume);
+
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
